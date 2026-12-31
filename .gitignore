@@ -5,3 +5,5 @@ data/
 agent/chroma_db/
 .ipynb_checkpoints/
 __pycache__/
+logs/
+*_log.txt

@@ -4,3 +4,8 @@ sqlalchemy
 pymysql
 cryptography
 python-dotenv
+chromadb
+tokenizers<1.0
+anthropic
+streamlit
+notebook

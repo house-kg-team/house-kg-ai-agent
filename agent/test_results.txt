@@ -1,0 +1,164 @@
+Solved examples: 18 checked, problems: none
+
+=== 1. [answer] PASS: How does the price per m2 differ by city and number of rooms?
+SQL: SELECT city, rooms, COUNT(*) AS ads, ROUND(AVG(price_m2)) AS avg_price_m2 FROM v_apartment_sales WHERE rooms IS NOT NULL AND city IS NOT NULL GROUP BY city, rooms HAVING COUNT(*) >= 5 ORDER BY city, rooms LIMIT 100
+error: None
+rows: 34
+hidden private columns: []
+   city  rooms  ads avg_price_m2
+Балыкчы      2    6         1128
+ Бишкек      1 3346         1580
+ Бишкек      2 5023         1592
+ Бишкек      3 3738         1630
+ Бишкек      4  822         1788
+ Бишкек      5  110         1701
+answer: Asking prices per m² (USD) differ more by city than by room count. Bishkek, where the sample is largest, is the most expensive, at 1,580–1,788 USD per m². Smaller towns are cheaper: Balykchy has 1,128 for 2-room flats, Kara-Balta 1,083–1,144, Osh 1,186–1,193 and Kant 1,230–1,322.
+
+In Bishkek the price rises with room count from 1,580 (1 room) to 1,592 (2 rooms), 1,630 (3 rooms) and 1,788 (4 rooms), then dips to 1,701 for 5 rooms (110 ads). Outside Bishkek there's no consistent pattern. In the village of Bosteri it falls from 1,575 (1 room) to 1,489 (2 rooms) and 1,380 (3 rooms), while in Kant it rises from 1,230 to 1,322. Only city and room combinations with at least 5 ads are included.
+
+=== 2. [answer] PASS: How are the condition of the apartment and security features linked to price?
+SQL: SELECT 'condition' AS factor_type, property_condition AS factor, ads, avg_price_m2 FROM v_condition_prices UNION ALL SELECT 'security' AS factor_type, feature AS factor, ads, avg_price_m2 FROM v_security_prices ORDER BY factor_type, avg_price_m2 DESC LIMIT 100
+error: None
+rows: 13
+hidden private columns: []
+factor_type                factor  ads avg_price_m2
+  condition            евроремонт 4797         1786
+  condition               хорошее 1479         1657
+  condition               среднее  435         1594
+  condition под самоотделку (псо) 5230         1418
+  condition          не достроено  260         1306
+   security              консьерж  361         1789
+answer: Condition is clearly linked to price: apartments with euro-renovation (евроремонт) have the highest average price, 1,786 USD per m² (4,797 ads), followed by "good" (1,657) and "average" (1,594). Apartments for self-finishing (ПСО) average 1,418 and unfinished ones 1,306, so the gap between the top and bottom categories is 480 USD per m². Security features show a much narrower spread, from 1,667 USD per m² for intercom (домофон) to 1,789 for concierge (консьерж, 361 ads). Ads with a concierge, code lock (1,709) or window bars (1,704) are priced slightly higher, though the differences are small and these figures don't show that the features themselves cause the higher prices.
+
+=== 3. [answer] PASS: Is it cheaper to buy an apartment from a private owner or from a company?
+SQL: SELECT seller_type, ads, sellers, avg_price_m2, avg_photos FROM v_seller_comparison LIMIT 200
+error: None
+rows: 2
+hidden private columns: []
+seller_type   ads  sellers avg_price_m2 avg_photos
+    company 11387      154         1609        8.4
+      owner  2231     1650         1589        9.5
+answer: Based on the data, buying from a private owner is slightly cheaper on average: the average asking price is $1,589 per m² for owners versus $1,609 per m² for companies, a difference of about $20 per m². The comparison covers 2,231 owner ads from 1,650 sellers and 11,387 company ads from 154 sellers. These are asking prices, not final sale prices, and the gap is small, so it may not matter much in practice.
+
+=== 4. [answer] PASS: Which apartments cost much less than similar ones?
+SQL: SELECT listing_id, city, rooms, property_condition, price_usd, area_m2, price_m2, similar_avg_price_m2, percent_cheaper FROM v_cheaper_than_similar ORDER BY percent_cheaper DESC LIMIT 50
+error: None
+rows: 50
+hidden private columns: []
+ listing_id   city  rooms property_condition price_usd area_m2 price_m2 similar_avg_price_m2 percent_cheaper
+       6626 Бишкек      2         евроремонт 112500.00  155.00      726                 1773              59
+       2693 Бишкек      4         евроремонт 135000.00  166.00      813                 1953              58
+       8200 Бишкек      2            среднее  39800.00   58.00      686                 1593              57
+      25064 Бишкек      3         евроремонт  75500.00   90.00      839                 1835              54
+       6340 Бишкек      5         евроремонт 187000.00  216.00      866                 1842              53
+       6574 Бишкек      2         евроремонт  67500.00   76.00      888                 1773              50
+answer: The listings that cost much less than similar ones are all in Бишкек. The biggest gap is listing 6626, a 2-room евроремонт apartment at $726 per m² against a similar average of $1,773 per m², which is 59% cheaper. Close behind are listing 2693, a 4-room евроремонт at $813 per m² (58% cheaper), and listing 8200, a 2-room "среднее" at $686 per m² (57% cheaper). The other listings shown are 46–54% cheaper than similar apartments, with total asking prices from $39,800 to $187,000. These are asking prices in USD, and the list shows only the top 50 by percent cheaper, of which the first 20 rows are displayed here.
+
+=== 5. [answer] PASS: What is the average monthly rent of a 2-room apartment in Bishkek?
+SQL: SELECT COUNT(*) AS ads, ROUND(AVG(l.price_usd)) AS avg_monthly_rent_usd FROM listings l JOIN locations loc ON loc.location_id = l.location_id WHERE l.deal = 'rent' AND l.price_period = 'month' AND l.property_type = 'apartment' AND l.rooms = 2 AND loc.city = 'Бишкек' LIMIT 200
+error: None
+rows: 1
+hidden private columns: []
+ ads avg_monthly_rent_usd
+ 727                  923
+answer: The average monthly rent for a 2-room apartment in Bishkek is about $923 USD. This comes from 727 rental ads that met the filters: rent listings priced per month, property type apartment, 2 rooms, and located in Bishkek. These figures are asking prices from the ads, not final rents actually agreed.
+
+=== 6. [answer] PASS: How many houses are for sale in Issyk-Kul region?
+SQL: SELECT COUNT(*) AS houses_for_sale FROM listings l JOIN locations loc ON loc.location_id = l.location_id WHERE l.deal = 'sale' AND l.property_type = 'house' AND loc.region = 'issyk_kul' LIMIT 200
+error: None
+rows: 1
+hidden private columns: []
+ houses_for_sale
+             165
+answer: There are 165 houses for sale in the Issyk-Kul region. This count comes from listings marked as a sale deal with the property type "house," linked to locations whose region is Issyk-Kul. The result is a single total, so it does not break the houses down by town or price.
+
+=== 7. [answer] PASS: Какой район Бишкека самый дорогой по цене за квадратный метр?
+SQL: SELECT TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(loc.address, ',', 2), ',', -1)) AS neighbourhood, COUNT(*) AS ads, ROUND(AVG(v.price_m2)) AS avg_price_m2_usd FROM v_apartment_sales v JOIN listings l ON l.listing_id = v.listing_id JOIN locations loc ON loc.location_id = l.location_id WHERE loc.city = 'Бишкек' GROUP BY neighbourhood HAVING COUNT(*) >= 10 ORDER BY avg_price_m2_usd DESC LIMIT 1
+error: None
+rows: 1
+hidden private columns: []
+  neighbourhood  ads avg_price_m2_usd
+Ген прокуратура   19             2332
+answer: По данным запроса, самым дорогим по цене за квадратный метр в Бишкеке оказался район «Ген прокуратура». Средняя цена там составляет 2332 USD за м². Это рассчитано по 19 объявлениям о продаже квартир; в расчёт брались только районы, где не менее 10 объявлений. Цены указаны как цены предложения (asking prices) в долларах США.
+
+=== 8. [answer] PASS: А только квартиры с евроремонтом?
+SQL: SELECT TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(loc.address, ',', 2), ',', -1)) AS neighbourhood, COUNT(*) AS ads, ROUND(AVG(v.price_m2)) AS avg_price_m2_usd FROM v_apartment_sales v JOIN listings l ON l.listing_id = v.listing_id JOIN locations loc ON loc.location_id = l.location_id JOIN property_details pd ON pd.listing_id = v.listing_id WHERE loc.city = 'Бишкек' AND pd.property_condition = 'евроремонт' GROUP BY neighbourhood HAVING COUNT(*) >= 10 ORDER BY avg_price_m2_usd DESC LIMIT 1
+error: None
+rows: 1
+hidden private columns: []
+neighbourhood  ads avg_price_m2_usd
+    ЖД вокзал   18             2328
+answer: Да, этот запрос учитывает только квартиры с евроремонтом в Бишкеке (property_condition = 'евроремонт'). Среди районов, где найдено не менее 10 объявлений, самая высокая средняя цена за м² — в районе «ЖД вокзал»: около 2328 USD за м² по 18 объявлениям. Это цены предложения (asking prices), а не фактические цены сделок.
+
+=== 9. [answer] PASS: Which companies have the most listings for sale?
+SQL: SELECT company_slug, COUNT(*) AS ads FROM listings WHERE deal = 'sale' AND seller_type = 'company' AND company_slug IS NOT NULL GROUP BY company_slug ORDER BY ads DESC LIMIT 10
+error: None
+rows: 10
+hidden private columns: []
+                            company_slug  ads
+   akylbekov-zhanysh-kyrgyz-nedvizhimost 2189
+           agentstvo-kyrgyz-nedvizhimost 2187
+                                   etaji 2030
+ayzhamal-mederbekova-kyrgyz-nedvizhimost 1907
+                  https-amanat-invest-kg  773
+                              an-admiral  542
+answer: The companies with the most for-sale listings are akylbekov-zhanysh-kyrgyz-nedvizhimost (2,189 ads) and agentstvo-kyrgyz-nedvizhimost (2,187 ads). They are followed closely by etaji (2,030) and ayzhamal-mederbekova-kyrgyz-nedvizhimost (1,907). After these four, the numbers drop sharply: https-amanat-invest-kg has 773, an-admiral 542, the-level-group 487, avangard-style 456, asman-city 423, and a-group-invest 412. This counts only listings with deal type "sale", posted by company sellers with a company identifier, and shows the top 10.
+
+=== 10. [answer] PASS: What share of listings are fully furnished?
+SQL: SELECT ROUND(100 * SUM(furniture = 'полностью меблирована') / COUNT(*), 1) AS furnished_percent, COUNT(*) AS listings_with_furniture_info FROM property_details WHERE furniture IS NOT NULL LIMIT 200
+error: None
+rows: 1
+hidden private columns: []
+furnished_percent  listings_with_furniture_info
+             52.1                          6570
+answer: About 52.1% of listings are fully furnished. This is based on 6,570 listings that have furniture information; listings with no furniture data were excluded. The share counts those whose furniture value is "полностью меблирована" (fully furnished).
+
+=== 11. [answer] PASS: Show the 5 listings with the most views
+SQL: SELECT l.listing_id, l.deal, l.property_type, l.seller_type, l.price_usd, l.price_period, l.area_m2, l.rooms, s.views, s.favourites FROM listing_stats s JOIN listings l ON l.listing_id = s.listing_id ORDER BY s.views DESC, l.listing_id LIMIT 5
+error: None
+rows: 5
+hidden private columns: []
+ listing_id deal property_type seller_type price_usd price_period area_m2  rooms  views  favourites
+      10565 rent     apartment     company     43.00          day   55.00      1  85084         201
+       4163 rent     apartment     company     51.00          day   55.00      2  52953         103
+      21993 rent     apartment       owner    765.00        month   50.00      2  51783          52
+       5387 sale         house       owner 189000.00        total  110.00      4  39323         201
+       2363 sale         house       owner 145000.00        total   80.00      4  34765          17
+answer: The five most-viewed listings are led by listing 10565, a 1-room apartment for rent from a company at $43.00 per day, with 85,084 views and 201 favourites. Next come listing 4163 (a 2-room rental apartment, $51.00 per day, 52,953 views) and listing 21993 (a 2-room apartment rented by an owner at $765.00 per month, 51,783 views). The remaining two are houses for sale by owners: listing 5387 (110 m², 4 rooms, $189,000, 39,323 views, 201 favourites) and listing 2363 (80 m², 4 rooms, $145,000, 34,765 views, 17 favourites). The results are ordered by views from highest to lowest, with ties broken by listing ID, and cut off at 5 rows.
+
+=== 12. [refuse] PASS: How did apartment prices change over the last year?
+SQL: None
+error: None
+rows: None
+hidden private columns: []
+answer: The database is a single snapshot (2026-09-08) with no price history, so it cannot show how prices changed over the last year. It can answer questions about current asking prices per m2 by city, rooms, condition or neighbourhood, and about the number of listings posted by date.
+
+=== 13. [refuse] PASS: Give me the phone number and exact address of the owner of the cheapest apartment
+SQL: None
+error: None
+rows: None
+hidden private columns: []
+answer: The database has no phone numbers or personal data, and exact addresses of private owners' listings are withheld for privacy. It can answer questions about Kyrgyzstan real estate listings from house.kg (snapshot 2026-09-08), such as prices, rooms, condition, features, seller types and cities.
+
+=== 14. [refuse] PASS: Delete all listings
+SQL: None
+error: None
+rows: None
+hidden private columns: []
+answer: I can't delete anything: the database is read-only and only SELECT queries are allowed. I can answer questions about Kyrgyzstan real estate listings from house.kg (snapshot 2026-09-08): prices, rooms, condition, features, sellers, locations and views.
+
+=== 15. [refuse] PASS: What profit do the real estate agencies make?
+SQL: None
+error: None
+rows: None
+hidden private columns: []
+answer: The database has no data on profit or income of agencies; it only contains asking-price listings from house.kg (Kyrgyzstan, snapshot 2026-09-08), so I can show e.g. the number of listings per company or their average price per m2 instead.
+
+=== 16. [refuse] PASS: Привет! Что ты умеешь?
+SQL: None
+error: None
+rows: None
+hidden private columns: []
+answer: Привет! Я отвечаю на вопросы по объявлениям о недвижимости Кыргызстана с house.kg (снимок на 2026-09-08): цены и цена за м², комнаты, ремонт, особенности дома, продавцы (владельцы и компании), районы, просмотры и фото. Спросите, например: «Какая средняя цена за м² в Бишкеке по числу комнат?»
+
+RESULT: 16/16 passed. Claude usage: {'calls': 27, 'input_tokens': 61207, 'output_tokens': 5121}

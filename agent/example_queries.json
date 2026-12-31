@@ -1,0 +1,74 @@
+[
+  {
+    "question": "How does the price per m2 differ by number of rooms in Bishkek?",
+    "sql": "SELECT rooms, COUNT(*) AS ads, ROUND(AVG(price_m2)) AS avg_price_m2 FROM v_apartment_sales WHERE city = 'Бишкек' AND rooms IS NOT NULL GROUP BY rooms ORDER BY rooms"
+  },
+  {
+    "question": "Which cities have the most expensive apartments per m2?",
+    "sql": "SELECT city, ads, avg_price_m2 FROM v_city_prices ORDER BY avg_price_m2 DESC"
+  },
+  {
+    "question": "Which Bishkek neighbourhoods are the most expensive per m2 (at least 50 ads)?",
+    "sql": "SELECT TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(loc.address, ',', 2), ',', -1)) AS neighbourhood, COUNT(*) AS ads, ROUND(AVG(a.price_m2)) AS avg_price_m2 FROM v_apartment_sales a JOIN listings l ON l.listing_id = a.listing_id JOIN locations loc ON loc.location_id = l.location_id WHERE a.city = 'Бишкек' GROUP BY neighbourhood HAVING COUNT(*) >= 50 ORDER BY avg_price_m2 DESC LIMIT 10"
+  },
+  {
+    "question": "How does the condition of an apartment (renovation) affect the price per m2?",
+    "sql": "SELECT property_condition, ads, avg_price_m2 FROM v_condition_prices ORDER BY avg_price_m2 DESC"
+  },
+  {
+    "question": "Do security features like intercom or concierge make apartments more expensive?",
+    "sql": "SELECT feature, ads, avg_price_m2 FROM v_security_prices ORDER BY avg_price_m2 DESC"
+  },
+  {
+    "question": "Is it cheaper to buy an apartment from a private owner or from a company?",
+    "sql": "SELECT seller_type, ads, sellers, avg_price_m2, avg_photos FROM v_seller_comparison"
+  },
+  {
+    "question": "Which apartments are much cheaper than similar ones? Show the top 10.",
+    "sql": "SELECT listing_id, city, rooms, property_condition, price_usd, area_m2, price_m2, similar_avg_price_m2, percent_cheaper FROM v_cheaper_than_similar ORDER BY percent_cheaper DESC LIMIT 10"
+  },
+  {
+    "question": "How many listings are there for each property type for sale?",
+    "sql": "SELECT property_type, COUNT(*) AS ads FROM listings WHERE deal = 'sale' GROUP BY property_type ORDER BY ads DESC"
+  },
+  {
+    "question": "What is the average monthly rent of apartments in Bishkek by number of rooms?",
+    "sql": "SELECT l.rooms, COUNT(*) AS ads, ROUND(AVG(l.price_usd)) AS avg_rent_usd FROM listings l JOIN locations loc ON loc.location_id = l.location_id WHERE l.deal = 'rent' AND l.price_period = 'month' AND l.property_type = 'apartment' AND loc.city = 'Бишкек' AND l.rooms IS NOT NULL GROUP BY l.rooms ORDER BY l.rooms"
+  },
+  {
+    "question": "Do listings with more photos get more views?",
+    "sql": "SELECT photo_group, ads, avg_views, avg_views_per_day FROM v_photos_views ORDER BY photo_group"
+  },
+  {
+    "question": "Which 10 companies have the most apartments for sale and what is their average price per m2?",
+    "sql": "SELECT company_slug, COUNT(*) AS ads, ROUND(AVG(price_m2)) AS avg_price_m2 FROM v_apartment_sales WHERE company_slug IS NOT NULL GROUP BY company_slug ORDER BY ads DESC LIMIT 10"
+  },
+  {
+    "question": "Average price per m2 by wall material in Bishkek",
+    "sql": "SELECT d.wall_material, COUNT(*) AS ads, ROUND(AVG(a.price_m2)) AS avg_price_m2 FROM v_apartment_sales a JOIN property_details d ON d.listing_id = a.listing_id WHERE a.city = 'Бишкек' AND d.wall_material IS NOT NULL GROUP BY d.wall_material HAVING COUNT(*) >= 30 ORDER BY avg_price_m2 DESC"
+  },
+  {
+    "question": "Are apartments on the first or last floor cheaper than on the middle floors?",
+    "sql": "SELECT CASE WHEN d.floor_number = 1 THEN 'first floor' WHEN d.floor_number = d.floors_total THEN 'last floor' ELSE 'middle floors' END AS floor_group, COUNT(*) AS ads, ROUND(AVG(a.price_m2)) AS avg_price_m2 FROM v_apartment_sales a JOIN property_details d ON d.listing_id = a.listing_id WHERE d.floor_number IS NOT NULL AND d.floors_total IS NOT NULL GROUP BY floor_group ORDER BY avg_price_m2 DESC"
+  },
+  {
+    "question": "Do paid VIP listings get more views than normal ones?",
+    "sql": "SELECT is_vip, COUNT(*) AS ads, ROUND(AVG(views)) AS avg_views, ROUND(AVG(favourites), 1) AS avg_favourites FROM listing_stats GROUP BY is_vip"
+  },
+  {
+    "question": "Сколько объявлений о продаже в каждом регионе?",
+    "sql": "SELECT loc.region, COUNT(*) AS ads FROM listings l JOIN locations loc ON loc.location_id = l.location_id WHERE l.deal = 'sale' GROUP BY loc.region ORDER BY ads DESC"
+  },
+  {
+    "question": "Show the 5 cheapest 2-room apartments in Bishkek per m2",
+    "sql": "SELECT listing_id, price_usd, area_m2, ROUND(price_m2) AS price_m2 FROM v_apartment_sales WHERE city = 'Бишкек' AND rooms = 2 ORDER BY price_m2 LIMIT 5"
+  },
+  {
+    "question": "What share of listings are fully furnished?",
+    "sql": "SELECT ROUND(100 * SUM(furniture = 'полностью меблирована') / COUNT(*), 1) AS furnished_percent, COUNT(*) AS listings_with_furniture_info FROM property_details WHERE furniture IS NOT NULL"
+  },
+  {
+    "question": "What is the median-like price per m2 of 3-room apartments by renovation condition in Bishkek?",
+    "sql": "SELECT d.property_condition, COUNT(*) AS ads, ROUND(AVG(a.price_m2)) AS avg_price_m2 FROM v_apartment_sales a JOIN property_details d ON d.listing_id = a.listing_id WHERE a.city = 'Бишкек' AND a.rooms = 3 AND d.property_condition IS NOT NULL GROUP BY d.property_condition ORDER BY avg_price_m2 DESC"
+  }
+]

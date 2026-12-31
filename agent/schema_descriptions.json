@@ -1,0 +1,108 @@
+{
+  "database": "house_kg",
+  "about": "Real estate listings scraped from house.kg (Kyrgyzstan), one snapshot taken on 2026-09-08. About 87% of listings are in Bishkek, 96% in Chui region. Text values (condition, heating, features, city names) are in Russian. Prices are ASKING prices in USD, not final sale prices.",
+  "tables": {
+    "users": {
+      "description": "Private sellers (users) who posted listings. No names or contacts are stored, only an opaque id.",
+      "columns": {
+        "user_id": "Opaque seller id (primary key)",
+        "ads_count": "How many ads this seller has on the site",
+        "registered_date": "Date the seller registered on house.kg"
+      }
+    },
+    "locations": {
+      "description": "Unique places (region, city, address). One location can have many listings.",
+      "columns": {
+        "location_id": "Location id (primary key)",
+        "region": "Region code: chui, issyk_kul, osh, jalal_abad, naryn, talas",
+        "city": "City or village name in Russian, e.g. 'Бишкек', 'Чолпон-Ата', 'с. Байтик'",
+        "address": "Free-text address. For Bishkek the 2nd comma-separated part is usually the neighbourhood (e.g. 'Бишкек, Магистраль, ...'). Messy text, approximate."
+      }
+    },
+    "listings": {
+      "description": "Main table: one row per listing (25,264 rows). Sale and rent listings, apartments, houses, land, commercial, etc.",
+      "columns": {
+        "listing_id": "Listing id (primary key)",
+        "house_kg_id": "Original id on house.kg",
+        "user_id": "FK to users; filled for private owners only, NULL for companies",
+        "location_id": "FK to locations",
+        "deal": "'sale' (21,312) or 'rent' (3,952)",
+        "property_type": "'apartment','house','land','commercial','dacha','parking_garage','room'",
+        "seller_type": "'company' (agency/developer) or 'owner' (private person)",
+        "company_slug": "Company id string for company listings, NULL for owners",
+        "complex_slug": "Residential complex id string, may be NULL",
+        "price_usd": "Asking price in USD. Meaning depends on price_period",
+        "price_period": "'total' = full sale price; 'month' or 'day' = rent per month/day. NEVER mix periods in one average",
+        "area_m2": "Area in square metres; missing for about 16% of sale listings",
+        "rooms": "Number of rooms, NULL if unknown",
+        "latitude": "Latitude (do not output for private owners)",
+        "longitude": "Longitude (do not output for private owners)",
+        "posted_date": "Date the listing was posted"
+      }
+    },
+    "property_details": {
+      "description": "One-to-one extra details of a listing: furniture (furnished or empty), bathroom, heating, floor number, total floors, build year, wall material, building series, renovation condition. Many values are NULL.",
+      "columns": {
+        "listing_id": "PK and FK to listings",
+        "building_series": "Building series, e.g. 'элитка', 'индивид. планировка', '105 серия', 'хрущевка'",
+        "wall_material": "'кирпичный','монолитный','панельный','другое','шлакоблочный','деревянный',...",
+        "build_year": "Year the building was built",
+        "floor_number": "Floor of the flat",
+        "floors_total": "Number of floors in the building",
+        "heating": "'центральное','на газе','автономное','электрическое','смешанное','на твердом топливе','без отопления'",
+        "property_condition": "'евроремонт','хорошее','среднее','под самоотделку (псо)','не достроено'",
+        "bathroom": "'раздельный','совмещенный','2 с/у и более','нет'",
+        "furniture": "'полностью меблирована','частично меблирована','пустая'"
+      }
+    },
+    "listing_features": {
+      "description": "Many-to-many style list of features per listing (one row per listing, category and feature). Normalised from comma-separated text.",
+      "columns": {
+        "listing_id": "FK to listings (part of composite primary key)",
+        "category": "'security','misc','utilities','legal_documents'",
+        "feature": "Lowercase Russian text. security: 'видеонаблюдение','домофон','охрана','видеодомофон','сигнализация','кодовый замок','решетки на окнах','консьерж'. legal_documents: 'красная книга','технический паспорт','договор купли-продажи','договор долевого участия'. misc: 'пластиковые окна','тихий двор','встроенная кухня','кондиционер'. utilities: 'свет','вода','газ','канализация','интернет'"
+      }
+    },
+    "listing_stats": {
+      "description": "Popularity of a listing at the snapshot date (2026-09-08): views, favourites and paid promotion flags (VIP, premium, top, urgent). Only one snapshot exists, so there is no history over time.",
+      "columns": {
+        "listing_id": "FK to listings (part of composite primary key)",
+        "snapshot_date": "Always 2026-09-08",
+        "views": "Number of views",
+        "favourites": "Number of times added to favourites",
+        "is_vip": "1 if paid VIP promotion",
+        "is_premium": "1 if paid premium promotion",
+        "is_top": "1 if paid top promotion",
+        "is_urgent": "1 if marked urgent"
+      }
+    },
+    "photos": {
+      "description": "One row per photo (links only, 229,132 rows). Use COUNT(*) per listing_id for the number of photos.",
+      "columns": {
+        "photo_id": "Photo id (primary key)",
+        "listing_id": "FK to listings",
+        "url": "Photo link"
+      }
+    }
+  },
+  "views": {
+    "v_apartment_sales": "BASE VIEW, prefer it for price questions. Apartments for SALE with a realistic price per m2 (area >= 10, 300-5000 USD/m2). Columns: listing_id, city, seller_type, user_id, company_slug, price_usd, area_m2, rooms, price_m2.",
+    "v_city_prices": "Business problem 1: average price per m2 by city (only cities with 30+ ads). Columns: city, ads, avg_price_m2.",
+    "v_condition_prices": "Business problem 2a: average price per m2 by property_condition. Columns: property_condition, ads, avg_price_m2.",
+    "v_security_prices": "Business problem 2b: average price per m2 by security feature (30+ ads). Columns: feature, ads, avg_price_m2.",
+    "v_seller_comparison": "Business problem 3: private owners vs companies for apartments on sale. Columns: seller_type, ads, sellers, avg_price_m2, avg_photos.",
+    "v_cheaper_than_similar": "Business problem 4: apartments at least 20% cheaper per m2 than similar ones (same city, rooms and condition, 30+ ads). The view also has an address column: do NOT select it (privacy). Columns: listing_id, city, rooms, property_condition, price_usd, area_m2, price_m2, similar_avg_price_m2, percent_cheaper.",
+    "v_photos_views": "Number of photos vs views. Columns: photo_group ('00','01-05','06-10','11-20','21+'), ads, avg_views, avg_views_per_day."
+  },
+  "rules": [
+    "Prices are in USD (asking prices). For purchase prices use deal='sale' AND price_period='total'. For rent use deal='rent' with price_period='month' (or 'day'). Never average sale and rent together.",
+    "ALWAYS use the view v_apartment_sales for any average, median or ranking of apartment prices or price per m2 (also by neighbourhood, rooms, condition, floor...). The raw listings table has price errors (prices up to billions, tiny areas), so AVG(price_usd / area_m2) computed on listings is WRONG for apartments. Join other tables to v_apartment_sales on listing_id.",
+    "For price per m2 of apartments use the view v_apartment_sales (price_m2 is already filtered for errors). For other property types compute price_usd/area_m2 only where area_m2 >= 10 and deal='sale'.",
+    "The data is ONE snapshot (2026-09-08). There is no price history: questions about how prices changed over time, trends or forecasts cannot be answered. Counting listings by posted_date is allowed.",
+    "Bishkek has 22,089 of 25,264 listings, other cities are small. For 'by area/district of Bishkek' use TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(locations.address, ',', 2), ',', -1)) as the neighbourhood, and say it is approximate.",
+    "Text values are Russian: use the exact strings listed in the column descriptions (e.g. property_condition = 'евроремонт', city = 'Бишкек').",
+    "PRIVACY: the database has no names, phones or descriptions. Never return latitude, longitude or address for listings with seller_type='owner', never try to identify a person, and never output user_id lists. Aggregates are fine.",
+    "The database has ONLY listing data. It does NOT contain: final sale prices, buyers, profit, income of sellers, mortgages, exchange rates, other countries, or anything outside Kyrgyzstan real estate. Answer answerable=false for such questions.",
+    "listing_features.feature is stored lowercase; join listing_features ON listing_id and filter category and feature. A listing can have many features."
+  ]
+}
